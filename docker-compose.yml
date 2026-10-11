@@ -1,0 +1,258 @@
+services:
+  namenode:
+    image: apache/hadoop:3.3.6
+    container_name: healthcare-namenode
+    hostname: namenode
+    restart: unless-stopped
+    ports:
+      - "9870:9870"
+      - "8020:8020"
+    environment:
+      ENSURE_NAMENODE_DIR: "/tmp/hadoop-root/dfs/name"
+      CORE-SITE.XML_fs.defaultFS: "hdfs://namenode:8020"
+      HDFS-SITE.XML_dfs.namenode.rpc-address: "namenode:8020"
+      HDFS-SITE.XML_dfs.replication: "1"
+      HDFS-SITE.XML_dfs.client.use.datanode.hostname: "true"
+      HDFS-SITE.XML_dfs.datanode.use.datanode.hostname: "true"
+      MAPRED-SITE.XML_mapreduce.framework.name: "yarn"
+      MAPRED-SITE.XML_yarn.app.mapreduce.am.env: "HADOOP_MAPRED_HOME=/opt/hadoop"
+      MAPRED-SITE.XML_mapreduce.map.env: "HADOOP_MAPRED_HOME=/opt/hadoop"
+      MAPRED-SITE.XML_mapreduce.reduce.env: "HADOOP_MAPRED_HOME=/opt/hadoop"
+      YARN-SITE.XML_yarn.resourcemanager.hostname: "resourcemanager"
+      YARN-SITE.XML_yarn.nodemanager.aux-services: "mapreduce_shuffle"
+      YARN-SITE.XML_yarn.nodemanager.pmem-check-enabled: "false"
+      YARN-SITE.XML_yarn.nodemanager.vmem-check-enabled: "false"
+    volumes:
+      - namenode_data:/tmp/hadoop-root/dfs/name
+      - ./data:/project/data
+      - ./results:/project/results
+      - ./scripts:/project/scripts:ro
+      - ./mapreduce:/project/mapreduce:ro
+      - ./hive:/project/hive:ro
+    command: ["hdfs", "namenode"]
+    networks: [healthcare]
+
+  datanode:
+    image: apache/hadoop:3.3.6
+    container_name: healthcare-datanode
+    hostname: datanode
+    restart: unless-stopped
+    depends_on:
+      - namenode
+    ports:
+      - "9864:9864"
+      - "9866:9866"
+    environment:
+      CORE-SITE.XML_fs.defaultFS: "hdfs://namenode:8020"
+      HDFS-SITE.XML_dfs.namenode.rpc-address: "namenode:8020"
+      HDFS-SITE.XML_dfs.replication: "1"
+      HDFS-SITE.XML_dfs.client.use.datanode.hostname: "true"
+      HDFS-SITE.XML_dfs.datanode.use.datanode.hostname: "true"
+      HDFS-SITE.XML_dfs.datanode.data.dir: "file:///data/dfs"
+      MAPRED-SITE.XML_mapreduce.framework.name: "yarn"
+      MAPRED-SITE.XML_yarn.app.mapreduce.am.env: "HADOOP_MAPRED_HOME=/opt/hadoop"
+      MAPRED-SITE.XML_mapreduce.map.env: "HADOOP_MAPRED_HOME=/opt/hadoop"
+      MAPRED-SITE.XML_mapreduce.reduce.env: "HADOOP_MAPRED_HOME=/opt/hadoop"
+      YARN-SITE.XML_yarn.resourcemanager.hostname: "resourcemanager"
+      YARN-SITE.XML_yarn.nodemanager.aux-services: "mapreduce_shuffle"
+      YARN-SITE.XML_yarn.nodemanager.pmem-check-enabled: "false"
+      YARN-SITE.XML_yarn.nodemanager.vmem-check-enabled: "false"
+    volumes:
+      - datanode_data:/data/dfs
+    command: ["hdfs", "datanode"]
+    networks: [healthcare]
+
+  resourcemanager:
+    image: apache/hadoop:3.3.6
+    container_name: healthcare-resourcemanager
+    hostname: resourcemanager
+    restart: unless-stopped
+    depends_on:
+      - namenode
+    ports:
+      - "8088:8088"
+    environment:
+      CORE-SITE.XML_fs.defaultFS: "hdfs://namenode:8020"
+      HDFS-SITE.XML_dfs.namenode.rpc-address: "namenode:8020"
+      HDFS-SITE.XML_dfs.replication: "1"
+      MAPRED-SITE.XML_mapreduce.framework.name: "yarn"
+      MAPRED-SITE.XML_yarn.app.mapreduce.am.env: "HADOOP_MAPRED_HOME=/opt/hadoop"
+      MAPRED-SITE.XML_mapreduce.map.env: "HADOOP_MAPRED_HOME=/opt/hadoop"
+      MAPRED-SITE.XML_mapreduce.reduce.env: "HADOOP_MAPRED_HOME=/opt/hadoop"
+      YARN-SITE.XML_yarn.resourcemanager.hostname: "resourcemanager"
+      YARN-SITE.XML_yarn.nodemanager.aux-services: "mapreduce_shuffle"
+      YARN-SITE.XML_yarn.nodemanager.pmem-check-enabled: "false"
+      YARN-SITE.XML_yarn.nodemanager.vmem-check-enabled: "false"
+    command: ["yarn", "resourcemanager"]
+    networks: [healthcare]
+
+  nodemanager:
+    image: apache/hadoop:3.3.6
+    container_name: healthcare-nodemanager
+    hostname: nodemanager
+    restart: unless-stopped
+    depends_on:
+      - resourcemanager
+      - datanode
+    ports:
+      - "8042:8042"
+    environment:
+      CORE-SITE.XML_fs.defaultFS: "hdfs://namenode:8020"
+      HDFS-SITE.XML_dfs.namenode.rpc-address: "namenode:8020"
+      HDFS-SITE.XML_dfs.replication: "1"
+      MAPRED-SITE.XML_mapreduce.framework.name: "yarn"
+      MAPRED-SITE.XML_yarn.app.mapreduce.am.env: "HADOOP_MAPRED_HOME=/opt/hadoop"
+      MAPRED-SITE.XML_mapreduce.map.env: "HADOOP_MAPRED_HOME=/opt/hadoop"
+      MAPRED-SITE.XML_mapreduce.reduce.env: "HADOOP_MAPRED_HOME=/opt/hadoop"
+      YARN-SITE.XML_yarn.resourcemanager.hostname: "resourcemanager"
+      YARN-SITE.XML_yarn.nodemanager.aux-services: "mapreduce_shuffle"
+      YARN-SITE.XML_yarn.nodemanager.pmem-check-enabled: "false"
+      YARN-SITE.XML_yarn.nodemanager.vmem-check-enabled: "false"
+      YARN-SITE.XML_yarn.nodemanager.resource.memory-mb: "3072"
+      YARN-SITE.XML_yarn.nodemanager.resource.cpu-vcores: "2"
+    command: ["yarn", "nodemanager"]
+    networks: [healthcare]
+
+  hive:
+    image: apache/hive:4.0.1
+    container_name: healthcare-hive
+    hostname: hive
+    restart: unless-stopped
+    depends_on:
+      - namenode
+      - datanode
+      - resourcemanager
+      - nodemanager
+    ports:
+      - "10000:10000"
+      - "10002:10002"
+    environment:
+      SERVICE_NAME: "hiveserver2"
+      HIVE_CUSTOM_CONF_DIR: "/hive_custom_conf"
+      SERVICE_OPTS: >-
+        -Dhive.execution.engine=mr
+        -Dhive.metastore.warehouse.dir=hdfs:///user/hive/warehouse
+        -Dhive.exec.scratchdir=/tmp/hive
+        -Dhive.server2.enable.doAs=false
+    volumes:
+      - ./config/hive:/hive_custom_conf:ro
+      - ./hive:/project/hive:ro
+      - ./scripts:/project/scripts:ro
+      - hive_data:/opt/hive/data
+    networks: [healthcare]
+
+  spark-master:
+    image: apache/spark:3.5.9-scala2.12-java11-python3-r-ubuntu
+    container_name: healthcare-spark-master
+    hostname: spark-master
+    restart: unless-stopped
+    depends_on:
+      - namenode
+      - datanode
+    ports:
+      - "7077:7077"
+      - "8080:8080"
+    environment:
+      SPARK_NO_DAEMONIZE: "true"
+      SPARK_MASTER_HOST: "spark-master"
+      SPARK_PUBLIC_DNS: "localhost"
+      SPARK_LOCAL_IP: "spark-master"
+      HADOOP_CONF_DIR: "/opt/spark/hadoop-conf"
+    volumes:
+      - ./config/hadoop:/opt/spark/hadoop-conf:ro
+      - ./spark:/project/spark:ro
+      - ./results:/project/results
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master", "--host", "spark-master", "--port", "7077", "--webui-port", "8080"]
+    networks: [healthcare]
+
+  spark-worker:
+    image: apache/spark:3.5.9-scala2.12-java11-python3-r-ubuntu
+    container_name: healthcare-spark-worker
+    hostname: spark-worker
+    restart: unless-stopped
+    depends_on:
+      - spark-master
+      - namenode
+      - datanode
+    ports:
+      - "8081:8081"
+    environment:
+      SPARK_NO_DAEMONIZE: "true"
+      SPARK_WORKER_HOST: "spark-worker"
+      SPARK_LOCAL_IP: "spark-worker"
+      HADOOP_CONF_DIR: "/opt/spark/hadoop-conf"
+    volumes:
+      - ./config/hadoop:/opt/spark/hadoop-conf:ro
+      - ./spark:/project/spark:ro
+      - ./results:/project/results
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker", "spark://spark-master:7077", "--cores", "2", "--memory", "2G", "--webui-port", "8081"]
+    networks: [healthcare]
+
+  mongodb:
+    image: mongodb/mongodb-community-server:8.0-ubi9-slim
+    container_name: healthcare-mongodb
+    hostname: mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGODB_INITDB_ROOT_USERNAME: "healthadmin"
+      MONGODB_INITDB_ROOT_PASSWORD: "healthdemo"
+    volumes:
+      - mongodb_data:/data/db
+    networks: [healthcare]
+
+  generator:
+    image: python:3.11-slim
+    container_name: healthcare-generator
+    working_dir: /project
+    volumes:
+      - ./data:/project/data
+      - ./spark:/project/spark:ro
+    command: ["python", "/project/spark/data_generator.py"]
+    profiles: ["tools"]
+
+  mongo-loader:
+    image: python:3.11-slim
+    container_name: healthcare-mongo-loader
+    working_dir: /project
+    depends_on:
+      - mongodb
+    environment:
+      MONGO_URI: "mongodb://healthadmin:healthdemo@mongodb:27017/?authSource=admin"
+      MONGO_DB: "healthcare"
+    volumes:
+      - ./data:/project/data:ro
+      - ./results:/project/results:ro
+      - ./mongo:/project/mongo:ro
+    command: ["bash", "-lc", "pip install --no-cache-dir pymongo==4.15.1 && python /project/mongo/load_mongo.py"]
+    profiles: ["tools"]
+
+  dashboard:
+    image: python:3.11-slim
+    container_name: healthcare-dashboard
+    hostname: dashboard
+    restart: unless-stopped
+    depends_on:
+      - mongodb
+    ports:
+      - "8501:8501"
+    environment:
+      MONGO_URI: "mongodb://healthadmin:healthdemo@mongodb:27017/?authSource=admin"
+      MONGO_DB: "healthcare"
+    volumes:
+      - ./results:/project/results:ro
+      - ./dashboard:/project/dashboard:ro
+    working_dir: /project/dashboard
+    command: ["bash", "-lc", "pip install --no-cache-dir -r requirements.txt && streamlit run app.py --server.address=0.0.0.0 --server.port=8501"]
+    networks: [healthcare]
+
+volumes:
+  namenode_data:
+  datanode_data:
+  hive_data:
+  mongodb_data:
+
+networks:
+  healthcare:
+    driver: bridge

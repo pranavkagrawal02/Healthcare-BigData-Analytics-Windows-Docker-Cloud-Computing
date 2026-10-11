@@ -1,0 +1,17 @@
+flowchart LR
+    A[Healthcare Data Sources\nPatients / Visits / Lab / Notes] --> B[Python Synthetic Data Generator]
+    B --> C[Data Ingestion\nHDFS Upload]
+    C --> D[HDFS\nNameNode + DataNode]
+
+    D --> E[Hive\nSQL Tables & Queries]
+    D --> F[Hadoop MapReduce\nMapper -> Shuffle/Sort -> Reducer]
+    D --> G[Spark Cluster\nMaster + Worker]
+
+    G --> H[Processed Parquet\nBack to HDFS]
+    G --> I[Analytics CSV Outputs]
+    I --> J[Streamlit Dashboard]
+
+    B --> K[MongoDB\nPatient Documents]
+    G --> L[Analytics Alerts]
+    L --> K
+    K --> J

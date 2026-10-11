@@ -1,0 +1,49 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Generated datasets
+data/**/*.csv
+data/**/*.json
+data/**/*.jsonl
+data/**/*.parquet
+data/*.csv
+data/*.json
+data/*.jsonl
+data/*.parquet
+
+# Generated analytics output
+results/**/*.csv
+results/**/*.json
+results/**/*.parquet
+results/*.csv
+results/*.json
+results/*.parquet
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+*.swp
+
+# Windows files
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/
+.idea/
+
+# Docker overrides
+docker-compose.override.yml
+compose.override.yaml
